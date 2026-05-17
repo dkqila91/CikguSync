@@ -1,0 +1,8 @@
+{
+  "name": "CikguSync",
+  "description": "Digital record book for teachers to track training, learning sessions, and accomplishments before syncing with HRMIS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

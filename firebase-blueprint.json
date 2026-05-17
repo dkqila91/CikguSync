@@ -1,0 +1,50 @@
+{
+  "entities": {
+    "Training": {
+      "title": "Training Record",
+      "description": "Record of a training session attended by a teacher.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID of the teacher who attended." },
+        "mainCategory": { "type": "string", "enum": ["Kursus/Latihan", "Sesi Pembelajaran", "Pembelajaran Kendiri"] },
+        "subCategory": { "type": "string", "description": "Specific type within the main category." },
+        "title": { "type": "string", "description": "Name or title of the training." },
+        "organizer": { "type": "string", "description": "Organizer of the training." },
+        "venue": { "type": "string", "description": "Where it was held." },
+        "startDate": { "type": "string", "format": "date", "description": "Start date." },
+        "endDate": { "type": "string", "format": "date", "description": "End date." },
+        "durationHours": { "type": "number", "description": "Duration in hours." },
+        "durationMinutes": { "type": "number", "description": "Duration in minutes." },
+        "epsaCategory": { "type": "string", "description": "Category for EPSA." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "mainCategory", "title", "startDate", "createdAt"]
+    },
+    "Achievement": {
+      "title": "Achievement Record",
+      "description": "Record of an achievement or recognition received.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID of the teacher." },
+        "category": { "type": "string", "enum": ["Anugerah", "Pertandingan", "Persijilan", "Pengiktirafan"] },
+        "title": { "type": "string", "description": "Name of program/award/competition." },
+        "date": { "type": "string", "format": "date", "description": "Date received." },
+        "type": { "type": "string", "description": "Type of award or certification." },
+        "achievement": { "type": "string", "description": "Rank or level achieved (e.g. Johan)." },
+        "certificateUrl": { "type": "string", "description": "URL or base64 of the certificate image." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "title", "createdAt"]
+    }
+  },
+  "firestore": {
+    "trainings": {
+      "schema": "Training",
+      "description": "User's training records."
+    },
+    "achievements": {
+      "schema": "Achievement",
+      "description": "User's achievement records."
+    }
+  }
+}

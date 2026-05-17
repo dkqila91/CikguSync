@@ -1,0 +1,98 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitives & Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Admin helper - bootstrapping the requested user
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'dk.aqilah91@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validations ---
+
+    function isValidTraining(data, isCreate) {
+      return data.keys().hasAll(['userId', 'mainCategory', 'title', 'startDate']) &&
+             (isCreate ? data.createdAt == request.time : (data.createdAt == resource.data.createdAt && data.updatedAt == request.time)) &&
+             data.keys().size() >= 4 && data.keys().size() <= 16 &&
+             data.userId == request.auth.uid &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.mainCategory in ['Kursus/Latihan', 'Sesi Pembelajaran', 'Pembelajaran Kendiri'] &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.startDate is string;
+    }
+
+    function isValidAchievement(data, isCreate) {
+      return data.keys().hasAll(['userId', 'category', 'title']) &&
+             (isCreate ? data.createdAt == request.time : (data.createdAt == resource.data.createdAt && data.updatedAt == request.time)) &&
+             data.keys().size() >= 3 && data.keys().size() <= 12 &&
+             data.userId == request.auth.uid &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.category in ['Anugerah', 'Pertandingan', 'Persijilan', 'Pengiktirafan'] &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             (data.get('level', 'Daerah') in ['Antarabangsa', 'Kebangsaan', 'Negeri', 'Bahagian', 'Daerah']);
+    }
+
+    // --- Collection Rules ---
+
+    // Trainings
+    match /trainings/{trainingId} {
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow create: if isSignedIn() && isValidId(trainingId) && isValidTraining(incoming(), true);
+      
+      allow update: if isSignedIn() && (
+        (incoming().userId == existing().userId && isValidTraining(incoming(), false)) || isAdmin()
+      );
+      
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Achievements
+    match /achievements/{achievementId} {
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow create: if isSignedIn() && isValidId(achievementId) && isValidAchievement(incoming(), true);
+      
+      allow update: if isSignedIn() && (
+        (incoming().userId == existing().userId && isValidAchievement(incoming(), false)) || isAdmin()
+      );
+      
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Admins collection (Optional, but good for dynamic admins)
+    match /admins/{adminId} {
+      allow read: if isAdmin();
+      allow write: if false; // Only manageable via Console
+    }
+  }
+}
